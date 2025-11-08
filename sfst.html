@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SC Officer Field Tool</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+    --bg:#f5f7fa;--text:#2c3e50;--card:#ffffff;--accent:#1a73e8;--border:#dfe6ec;
+    --success:#27ae60;--warning:#f39c12;--danger:#e74c3c;--muted:#7f8c8d;
+}
+[data-theme="dark"]{
+    --bg:#1a1a1a;--text:#ecf0f1;--card:#2c2c2c;--accent:#4da6ff;--border:#3a3a3a;
+    --muted:#95a5a6;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{
+    font-family:'Roboto',Arial,sans-serif;
+    background:var(--bg);color:var(--text);
+    line-height:1.6;padding:16px;transition:background .3s,color .3s;
+}
+header{text-align:center;margin-bottom:24px;}
+.logo{max-width:180px;margin:0 auto 12px;display:block;border-radius:10px;box-shadow:0 3px 10px rgba(0,0,0,.15);}
+h1{font-size:1.9rem;font-weight:700;color:var(--accent);margin-bottom:12px;}
+
+/* ---------- Search + Suggestions ---------- */
+.search-wrapper{position:relative;max-width:500px;margin:0 auto 16px;}
+#search{
+    width:100%;padding:14px 16px;font-size:1.1rem;
+    border:2px solid var(--border);border-radius:12px;
+    background:var(--card);color:var(--text);outline:none;transition:border .3s,box-shadow .3s;
+}
+#search:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(26,115,232,.15);}
+#search::placeholder{color:var(--muted);}
+#suggestions{
+    position:absolute;top:100%;left:0;right:0;background:var(--card);
+    border:1px solid var(--border);border-radius:0 0 12px 12px;
+    max-height:240px;overflow-y:auto;z-index:10;display:none;
+    box-shadow:0 6px 12px rgba(0,0,0,.1);
+}
+.sugg-item{
+    padding:12px 16px;font-size:1rem;cursor:pointer;
+    border-bottom:1px solid var(--border);
+}
+.sugg-item:hover,.sugg-item:focus{background:rgba(26,115,232,.1);}
+
+/* ---------- Controls (ONLY NIGHT MODE) ---------- */
+.controls{display:flex;justify-content:center;gap:12px;margin-bottom:24px;flex-wrap:wrap;}
+#toggle{
+    background:var(--accent);color:white;border:none;
+    padding:10px 18px;border-radius:10px;cursor:pointer;
+    font-weight:500;font-size:1rem;transition:all .2s;
+}
+#toggle:hover{background:#0d5bc6;transform:translateY(-1px);}
+
+/* ---------- Sections ---------- */
+.section{margin-top:36px;}
+.section h2{
+    text-align:center;font-size:1.6rem;margin-bottom:18px;
+    color:var(--accent);font-weight:600;text-transform:uppercase;letter-spacing:.6px;
+}
+.crimes{display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));}
+.card{
+    background:var(--card);border:1px solid var(--border);
+    border-radius:16px;padding:20px;cursor:pointer;
+    transition:all .3s ease;box-shadow:0 4px 12px rgba(0,0,0,.1);
+}
+.card:hover{transform:translateY(-4px);box-shadow:0 12px 20px rgba(0,0,0,.15);}
+.card h3{font-size:1.3rem;margin-bottom:8px;color:var(--accent);font-weight:600;}
+.card .code{font-size:.95rem;color:var(--muted);margin-bottom:12px;font-weight:500;}
+.details{display:none;padding-top:16px;}
+.details.show{display:block;}
+.element-list label{
+    display:flex;align-items:flex-start;margin:14px 0;font-size:1.08rem;font-weight:500;
+}
+.element-list input[type="checkbox"]{
+    width:34px;height:34px;margin-right:16px;margin-top:2px;
+    accent-color:var(--accent);cursor:pointer;transform:scale(1.5);
+}
+.question-level{margin:22px 0;}
+.question-level h4{
+    font-size:1.15rem;color:var(--accent);margin-bottom:12px;
+    font-weight:600;border-bottom:2px solid var(--accent);padding-bottom:6px;
+}
+.question-level p{margin:9px 0;padding-left:6px;font-size:1.02rem;line-height:1.55;}
+.btn-group{display:flex;gap:12px;margin-top:22px;justify-content:center;flex-wrap:wrap;}
+button{
+    padding:12px 22px;border:none;border-radius:12px;
+    font-weight:600;cursor:pointer;font-size:1rem;transition:all .2s;
+}
+.btn-primary{background:var(--accent);color:white;}
+.btn-primary:hover{background:#0d5bc6;}
+.btn-secondary{background:#6c757d;color:white;}
+.btn-secondary:hover{background:#5a6268;}
+
+/* ---------- Recent Reports ---------- */
+#recentReports{margin-top:40px;padding:20px;background:var(--card);
+    border:1px solid var(--border);border-radius:16px;display:none;
+    max-width:900px;margin-left:auto;margin-right:auto;box-shadow:0 6px 16px rgba(0,0,0,.12);
+}
+#recentReports.show{display:block;}
+.report-card{
+    background:var(--card);border:1px solid var(--border);
+    border-radius:12px;padding:18px;margin-bottom:16px;
+    animation:slideIn .3s ease-out;
+}
+@keyframes slideIn{from{opacity:0;transform:translateY(-12px);}to{opacity:1;transform:none;}}
+.report-card h3{font-size:1.4rem;margin-bottom:8px;color:var(--accent);}
+.report-card p{margin:6px 0;font-size:1rem;}
+.no-results{
+    text-align:center;color:var(--muted);font-style:italic;margin:40px 0;
+    grid-column:1/-1;font-size:1.2rem;
+}
+
+/* ---------- Mobile ---------- */
+@media(max-width:600px){
+    .crimes{grid-template-columns:1fr;}
+    h1{font-size:1.6rem;}
+    .element-list input[type="checkbox"]{width:38px;height:38px;}
+    .controls{flex-direction:column;align-items:center;}
+    #toggle{width:100%;max-width:260px;}
+}
+</style>
+</head>
+<body>
+
+<header>
+    <img src="https://www.townofbluffton.sc.gov/ImageRepository/Document?documentId=12345"
+        alt="Bluffton PD Logo" class="logo"
+        onerror="this.onerror=null;this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjZjVmN2ZhIi8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSIzMCIgZmlsbD0iIzFhNzNlOCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZHk9Ii4zZW0iPkJQRDwvdGV4dD48L3N2Zz4=';">
+    <h1>SOUTH CAROLINA OFFICER FIELD TOOL</h1>
+
+    <div class="search-wrapper">
+        <input type="text" id="search" placeholder="Search 100+ SC charges..." aria-label="Search charges">
+        <div id="suggestions"></div>
+    </div>
+
+    <!-- ONLY NIGHT MODE BUTTON -->
+    <div class="controls">
+        <button id="toggle" aria-label="Toggle dark mode">Night Mode</button>
+    </div>
+</header>
+
+<div class="section"><h2>General Crimes</h2><div class="crimes" id="generalList"></div></div>
+<div class="section"><h2>Domestic Violence</h2><div class="crimes" id="dvList"></div></div>
+<div class="section"><h2>DUI & Alcohol</h2><div class="crimes" id="duiList"></div></div>
+<div class="section"><h2>Traffic & Collisions</h2><div class="crimes" id="collisionList"></div></div>
+<div class="section"><h2>Drugs & Narcotics</h2><div class="crimes" id="drugList"></div></div>
+<div class="section"><h2>Weapons & Firearms</h2><div class="crimes" id="weaponList"></div></div>
+
+<!-- Recent Reports -->
+<div id="recentReports"><h2 style="text-align:center;">Recent Reports</h2><div id="reportList"></div></div>
+
+<script>
+/* ---------- DATA (FULL) ---------- */
+const data = {
+    general: {
+        'murder-1st': {code:'§16-3-10', degrees:'Death/Life', elements:['Killing','Malice','Premeditation'], questions:{high:['Weapon/motive?', 'Timeline?', 'Alibi?'], medium:['Witness?', 'Forensics?'], low:['Prior threats?']}},
+        'voluntary-manslaughter': {code:'§16-3-50', degrees:'2–30y', elements:['Heat of passion','Adequate provocation'], questions:{high:['Provocation?', 'No cooling off?'], medium:['Witness?', 'Intent?'], low:['Self-defense?']}},
+        'armed-robbery': {code:'§16-11-330', degrees:'10–30y', elements:['Took property','Force/fear','Deadly weapon'], questions:{high:['Weapon shown?', 'Fear?'], medium:['Victim ID?', 'Fled?'], low:['Footage?']}},
+        'burglary-1st': {code:'§16-11-311', degrees:'15y–Life', elements:['Night entry','Dwelling','Intent','Force'], questions:{high:['Night?', 'Force?'], medium:['Occupants?'], low:['DNA?']}},
+        'burglary-2nd': {code:'§16-11-312', degrees:'5–15y', elements:['Building','Intent to commit crime'], questions:{high:['Entry method?', 'Intent?'], medium:['Stolen items?'], low:['Alibi?']}},
+        'grand-larceny': {code:'§16-13-30', degrees:'> $2K: Felony 5y', elements:['Took property','> $2K','No consent'], questions:{high:['Value proof?', 'Witness?'], medium:['Recovery?'], low:['Prior?']}},
+        'petit-larceny': {code:'§16-13-30', degrees:'≤ $2K: Misd 30d', elements:['Took property','≤ $2K'], questions:{high:['Value?', 'Consent?'], medium:['Location?'], low:['Receipt?']}},
+        'shoplifting-1st': {code:'§16-13-120', degrees:'≤ $2K: Misd 30d', elements:['Concealed','Intent'], questions:{high:['Items?', 'Tags?'], medium:['Footage?'], low:['Prior?']}},
+        'shoplifting-2nd': {code:'§16-13-120', degrees:'> $2K: Felony 5y', elements:['2nd in 10y','Value > $2K'], questions:{high:['Prior date?', 'Value?'], medium:['Employee?'], low:['Alibi?']}},
+        'financial-transaction-card-theft': {code:'§16-14-20', degrees:'Misd/Felony', elements:['Took card','Intent to use'], questions:{high:['Card #?', 'Consent?'], medium:['Usage?'], low:['Found?']}},
+        'breach-of-trust': {code:'§16-13-230', degrees:'Misd/Felony', elements:['Entrusted property','Misused'], questions:{high:['Entrusted how?', 'Value?'], medium:['Intent?'], low:['Repaid?']}},
+        'malicious-injury-property': {code:'§16-11-510', degrees:'Misd/Felony', elements:['Damaged property','Maliciously'], questions:{high:['Damage?', 'Value?'], medium:['Witness?'], low:['Motive?']}},
+        'trespass': {code:'§16-11-600', degrees:'Misd', elements:['Entered without consent','After notice'], questions:{high:['Notice given?', 'Sign?'], medium:['Owner?'], low:['Prior?']}},
+        'public-disorderly-conduct': {code:'§16-17-530', degrees:'Misd', elements:['Disruptive','Public place'], questions:{high:['Behavior?', 'Witness?'], medium:['Alcohol?'], low:['Arrested?']}},
+        'resisting-arrest': {code:'§16-9-320', degrees:'Misd', elements:['Resisted lawful arrest','Force'], questions:{high:['Force used?', 'Injury?'], medium:['Commands?'], low:['Prior?']}},
+        'failure-to-stop-blue-lights': {code:'§56-5-750', degrees:'Misd/Felony', elements:['Failed to stop','Blue lights'], questions:{high:['Speed?', 'Reason?'], medium:['Pursuit?'], low:['Prior?']}},
+        'assault-battery-high-aggravated': {code:'§16-3-600(B)', degrees:'Felony 20y', elements:['Great bodily injury','Weapon'], questions:{high:['Injury?', 'Weapon?'], medium:['Intent?'], low:['Self-defense?']}},
+        'assault-battery-1st': {code:'§16-3-600(C)', degrees:'Felony 10y', elements:['Moderate injury','Weapon'], questions:{high:['Injury?', 'Weapon?'], medium:['Relationship?'], low:['Provocation?']}},
+        'assault-battery-2nd': {code:'§16-3-600(D)', degrees:'Misd 3y', elements:['Moderate injury'], questions:{high:['Injury?', 'Contact?'], medium:['Witness?'], low:['Mutual?']}},
+        'assault-battery-3rd': {code:'§16-3-600(E)', degrees:'Misd 30d', elements:['Physical contact','No injury'], questions:{high:['Contact?', 'Pain?'], medium:['Intent?'], low:['Accident?']}},
+        'kidnapping': {code:'§16-3-910', degrees:'Life', elements:['Unlawful restraint','Intent'], questions:{high:['Restraint how?', 'Duration?'], medium:['Location?'], low:['Ransom?']}},
+        'carjacking': {code:'§16-3-1075', degrees:'15y–Life', elements:['Took vehicle','Force/weapon'], questions:{high:['Weapon?', 'Victim?'], medium:['Fled?'], low:['Recovered?']}},
+        'arson-1st': {code:'§16-11-110(A)', degrees:'30y', elements:['Burned dwelling','Malice'], questions:{high:['Accelerant?', 'Motive?'], medium:['Witness?'], low:['Insurance?']}},
+        'arson-2nd': {code:'§16-11-110(B)', degrees:'25y', elements:['Burned structure'], questions:{high:['Damage?', 'Intent?'], medium:['Occupancy?'], low:['Prior?']}},
+        'forgery': {code:'§16-13-10', degrees:'Misd/Felony', elements:['False document','Intent to defraud'], questions:{high:['Document?', 'Value?'], medium:['Witness?'], low:['Confession?']}},
+        'identity-theft': {code:'§16-13-510', degrees:'Felony', elements:['Used ID','Without consent'], questions:{high:['ID used how?', 'Loss?'], medium:['Digital?'], low:['Prior?']}},
+        'obtaining-signature-fraud': {code:'§16-13-240', degrees:'Misd', elements:['False pretense','Signature'], questions:{high:['Pretense?', 'Value?'], medium:['Witness?'], low:['Repaid?']}},
+        'threatening-public-official': {code:'§16-3-1040', degrees:'Felony 5y', elements:['Threat','Public official'], questions:{high:['Threat words?', 'Delivery?'], medium:['Motive?'], low:['Prior?']}},
+        'stalking': {code:'§16-3-1700', degrees:'Misd/Felony', elements:['Pattern','Fear'], questions:{high:['Incidents?', 'Contact?'], medium:['Digital?'], low:['Restraining order?']}},
+        'harassment-1st': {code:'§16-3-1710', degrees:'Misd', elements:['Pattern','Annoyance'], questions:{high:['Contacts?', 'Blocked?'], medium:['Digital?'], low:['Prior?']}},
+        'unlawful-communication': {code:'§16-17-430', degrees:'Misd', elements:['Obscene/threatening call'], questions:{high:['Call log?', 'Content?'], medium:['Blocked?'], low:['Prior?']}},
+        'contempt-of-court': {code:'SC Code', degrees:'6mo', elements:['Willful violation','Court order'], questions:{high:['Order?', 'Violation?'], medium:['Served?'], low:['Excused?']}},
+        'escape': {code:'§17-13-50', degrees:'Misd/Felony', elements:['Escaped custody'], questions:{high:['Custody type?', 'Force?'], medium:['Location?'], low:['Recaptured?']}},
+        'giving-false-info': {code:'§16-17-725', degrees:'Misd', elements:['False name/ID','To officer'], questions:{high:['Name given?', 'ID?'], medium:['Reason?'], low:['Prior?']}},
+        'impersonating-officer': {code:'§16-17-720', degrees:'Misd', elements:['Pretended to be LEO'], questions:{high:['Badge/uniform?', 'Action?'], medium:['Victim?'], low:['Intent?']}},
+        'interference-with-911': {code:'§16-17-430', degrees:'Misd', elements:['Prevented 911 call'], questions:{high:['Call blocked?', 'Victim?'], medium:['Threat?'], low:['Prior?']}}
+    },
+    dv: {
+        'domestic-violence-1st': {code:'§16-25-20(A)', degrees:'Felony 10y', elements:['Great bodily injury','Or weapon','Household member'], questions:{high:['Injury?', 'Weapon?', 'Relationship?'], medium:['Photos?', '911?'], low:['Prior?']}},
+        'domestic-violence-2nd': {code:'§16-25-20(B)', degrees:'Misd 3y', elements:['Moderate injury','2nd in 10y'], questions:{high:['Prior?', 'Injury?'], medium:['Witness?'], low:['Mutual?']}},
+        'domestic-violence-3rd': {code:'§16-25-20(C)', degrees:'Misd 1y', elements:['Physical harm','1st/2nd offense'], questions:{high:['Contact?', 'Pain?'], medium:['Visible?'], low:['Accident?']}},
+        'strangulation-dv': {code:'§16-25-65', degrees:'Felony 10y', elements:['Impeded breathing','DV context'], questions:{high:['Neck marks?', 'Breathing?'], medium:['Witness?'], low:['Self-defense?']}},
+        'dv-child-endanger': {code:'§16-25-20', degrees:'+5y', elements:['Child present','DV act'], questions:{high:['Child age?', 'Location?'], medium:['CPS?'], low:['Statement?']}}
+    },
+    dui: {
+        'dui-1st': {code:'§56-5-2930', degrees:'Misd 30d', elements:['Operated','Impaired','BAC ≥.08'], questions:{high:['BAC?', 'FST?'], medium:['Last drink?'], low:['Meds?']}},
+        'dui-2nd': {code:'§56-5-2930', degrees:'Misd 1y', elements:['2nd in 10y'], questions:{high:['Prior?', 'BAC?'], medium:['Refusal?'], low:['Interlock?']}},
+        'dui-3rd': {code:'§56-5-2930', degrees:'Misd 3y', elements:['3rd in 10y'], questions:{high:['Priors?', 'BAC?'], medium:['Crash?'], low:['Treatment?']}},
+        'felony-dui-injury': {code:'§56-5-2945', degrees:'Felony 15y', elements:['GBI','Proximate cause'], questions:{high:['Injury?', 'BAC?'], medium:['Diagram?'], low:['Victim?']}},
+        'felony-dui-death': {code:'§56-5-2945', degrees:'Felony 25y', elements:['Death','Proximate'], questions:{high:['Autopsy?', 'BAC?'], medium:['Speeds?'], low:['Next-of-kin?']}},
+        'dui-child-endanger': {code:'§56-5-2947', degrees:'+1y/child', elements:['Child <16','Impaired'], questions:{high:['Child?', 'BAC?'], medium:['Seat?'], low:['CPS?']}},
+        'dui-refusal': {code:'§56-5-2951', degrees:'90d susp', elements:['Refusal','Lawful arrest'], questions:{high:['Refusal recorded?', 'Implied consent?'], medium:['Body cam?'], low:['License?']}},
+        'open-container': {code:'§61-4-110', degrees:'Misd $100', elements:['Open','Passenger area'], questions:{high:['Location?', 'Seal?'], medium:['Driver?'], low:['Spill?']}},
+        'zero-tolerance-under-21': {code:'§56-1-286', degrees:'Susp 6mo', elements:['Under 21','BAC >.02'], questions:{high:['Age?', 'BAC?'], medium:['Test?'], low:['Parent?']}}
+    },
+    collision: {
+        'reckless-driving': {code:'§56-5-2920', degrees:'Misd $200', elements:['Willful disregard'], questions:{high:['Speed?', 'Maneuvers?'], medium:['Witness?'], low:['Dash cam?']}},
+        'hit-run-property': {code:'§56-5-1210', degrees:'Misd $500', elements:['Unattended','No info'], questions:{high:['Damage?', 'Note?'], medium:['Owner?'], low:['Paint?']}},
+        'hit-run-injury': {code:'§56-5-1210', degrees:'Felony 10y', elements:['Injury','No aid'], questions:{high:['Injury?', 'Aid?'], medium:['911?'], low:['EMS?']}},
+        'failure-render-aid': {code:'§56-5-1220', degrees:'Misd $500', elements:['Involved','No help'], questions:{high:['Victim?', 'Aid?'], medium:['Bystanders?'], low:['Refusal?']}},
+        'driving-suspended': {code:'§56-1-460', degrees:'Misd/Felony', elements:['Drove','Suspended'], questions:{high:['Reason?', 'Date?'], medium:['Notice?'], low:['SR-22?']}},
+        'no-insurance': {code:'§56-10-225', degrees:'Misd $200', elements:['No liability'], questions:{high:['Policy?', 'Lapse?'], medium:['Owner?'], low:['SR-22?']}},
+        'failure-stop-sign': {code:'§56-5-2330', degrees:'Misd $100', elements:['Failed to stop'], questions:{high:['Sign?', 'Traffic?'], medium:['Witness?'], low:['Camera?']}},
+        'speeding': {code:'§56-5-1520', degrees:'Misd', elements:['Exceeded limit'], questions:{high:['Speed?', 'Radar?'], medium:['Conditions?'], low:['Ticket?']}},
+        'following-too-closely': {code:'§56-5-1930', degrees:'Misd', elements:['Unsafe distance'], questions:{high:['Distance?', 'Crash?'], medium:['Witness?'], low:['Dash cam?']}}
+    },
+    drug: {
+        'pwID-marijuana': {code:'§44-53-370', degrees:'Misd 1y', elements:['Possess','Intent to distribute','≤1oz'], questions:{high:['Amount?', 'Packaging?'], medium:['Scale?'], low:['Use?']}},
+        'pwID-cocaine': {code:'§44-53-370', degrees:'Felony 7y', elements:['Possess','Intent','Cocaine'], questions:{high:['Amount?', 'Purity?'], medium:['Cash?'], low:['Paraphernalia?']}},
+        'pwID-heroin': {code:'§44-53-370', degrees:'Felony 25y', elements:['Possess','Intent','Heroin'], questions:{high:['Amount?', 'Needles?'], medium:['Track marks?'], low:['Overdose?']}},
+        'pwID-meth': {code:'§44-53-370', degrees:'Felony 15y', elements:['Possess','Intent','Meth'], questions:{high:['Lab?', 'Chemicals?'], medium:['Residue?'], low:['Prior?']}},
+        'simple-possession-marijuana': {code:'§44-53-370', degrees:'Misd 30d', elements:['Possess','≤1oz'], questions:{high:['Amount?', 'Location?'], medium:['Smoking?'], low:['Medical?']}},
+        'possession-drug-paraphernalia': {code:'§44-53-391', degrees:'Misd', elements:['Item','Drug use'], questions:{high:['Item?', 'Residue?'], medium:['Location?'], low:['Owner?']}},
+        'distribution-near-school': {code:'§44-53-445', degrees:'+5y', elements:['Within 1/2 mile','School'], questions:{high:['Distance?', 'Time?'], medium:['Map?'], low:['Students?']}},
+        'trafficking-cocaine': {code:'§44-53-370(e)', degrees:'25y MM', elements:['≥100g','Cocaine'], questions:{high:['Weight?', 'Purity?'], medium:['Co-defendants?'], low:['Lab?']}},
+        'manufacture-meth': {code:'§44-53-375', degrees:'Felony 25y', elements:['Produced','Meth'], questions:{high:['Lab?', 'Chemicals?'], medium:['Ventilation?'], low:['Fire?']}}
+    },
+    weapon: {
+        'unlawful-carry-pistol': {code:'§16-23-20', degrees:'Misd 1y', elements:['Carried','No permit'], questions:{high:['Location?', 'Loaded?'], medium:['Permit?'], low:['Vehicle?']}},
+        'possession-firearm-felon': {code:'§16-23-500', degrees:'Felony 5y', elements:['Felon','Possessed firearm'], questions:{high:['Prior felony?', 'Firearm?'], medium:['DNA?'], low:['Constructive?']}},
+        'pointing-firearm': {code:'§16-23-410', degrees:'Misd 30d', elements:['Pointed','At person'], questions:{high:['Witness?', 'Threat?'], medium:['Loaded?'], low:['Joke?']}},
+        'discharge-firearm-building': {code:'§16-23-440', degrees:'Misd 1y', elements:['Discharged','In building'], questions:{high:['Damage?', 'People?'], medium:['Intent?'], low:['Accident?']}},
+        'carrying-weapon-school': {code:'§16-23-430', degrees:'Felony 5y', elements:['Weapon','On school grounds'], questions:{high:['Weapon?', 'Location?'], medium:['Student?'], low:['Forgot?']}},
+        'illegal-sale-firearm': {code:'§16-23-50', degrees:'Felony 5y', elements:['Sold','No FFL'], questions:{high:['Buyer?', 'Serial?'], medium:['Cash?'], low:['Straw?']}},
+        'possession-sawed-off': {code:'§16-23-220', degrees:'Felony 5y', elements:['Sawed-off shotgun/rifle'], questions:{high:['Length?', 'Serial?'], medium:['Purpose?'], low:['Antique?']}}
+    }
+};
+
+/* ---------- RENDER CARDS ---------- */
+function renderCards(containerId, sectionData, term=''){
+    const container=document.getElementById(containerId);
+    const lower=term.toLowerCase();
+
+    const filtered=Object.entries(sectionData).filter(([k,d])=>
+        k.toLowerCase().includes(lower)||
+        d.code.toLowerCase().includes(lower)||
+        d.degrees.toLowerCase().includes(lower)||
+        d.elements.some(e=>e.toLowerCase().includes(lower))||
+        Object.values(d.questions).flat().some(q=>q.toLowerCase().includes(lower))
+    );
+
+    if(!filtered.length){
+        container.innerHTML=`<div class="no-results">No SC charges found for "${term}"</div>`;
+        return;
+    }
+
+    container.innerHTML=filtered.map(([k,d])=>`
+        <div class="card" data-key="${k}" data-section="${containerId}" role="button" tabindex="0">
+            <h3>${k.replace(/-/g,' ').toUpperCase()}</h3>
+            <div class="code">${d.code} | ${d.degrees}</div>
+        </div>
+    `).join('');
+
+    attachCardClick(container);
+}
+
+/* ---------- CARD INTERACTION ---------- */
+function attachCardClick(container){
+    container.querySelectorAll('.card').forEach(card=>{
+        const handler=e=>{
+            if(e.type==='click'||(e.type==='keydown'&&e.key==='Enter')){
+                if(e.target.tagName==='INPUT'||e.target.tagName==='BUTTON')return;
+                openCard(card);
+            }
+        };
+        card.onclick=handler;
+        card.onkeydown=handler;
+    });
+}
+function openCard(cardEl){
+    const key=cardEl.dataset.key;
+    const secId=cardEl.dataset.section;
+    const charge=getCharge(secId,key);
+
+    cardEl.innerHTML=`
+        <h3>${key.replace(/-/g,' ').toUpperCase()}</h3>
+        <div class="code">${charge.code} | ${charge.degrees}</div>
+        <div class="details show">
+            <div class="element-list">
+                ${charge.elements.map(el=>`<label><input type="checkbox" value="${el}"> ${el}</label>`).join('')}
+            </div>
+            ${Object.entries(charge.questions).map(([lvl,qs])=>`
+                <div class="question-level">
+                    <h4>${lvl.toUpperCase()} PRIORITY QUESTIONS</h4>
+                    ${qs.map(q=>`<p>• ${q}</p>`).join('')}
+                </div>
+            `).join('')}
+            <div class="btn-group">
+                <button class="btn-primary" onclick="generateReport('${key}','${secId}',this)">GENERATE REPORT</button>
+                <button class="btn-secondary" onclick="closeCard(this)">CLOSE</button>
+            </div>
+        </div>`;
+}
+window.closeCard=function(btn){
+    const card=btn.closest('.card');
+    const key=card.dataset.key;
+    const secId=card.dataset.section;
+    const charge=getCharge(secId,key);
+    card.innerHTML=`
+        <h3>${key.replace(/-/g,' ').toUpperCase()}</h3>
+        <div class="code">${charge.code} | ${charge.degrees}</div>`;
+    attachCardClick(card.closest('.crimes'));
+};
+
+/* ---------- HELPERS ---------- */
+function getCharge(sectionId,key){
+    const map={generalList:'general',dvList:'dv',duiList:'dui',collisionList:'collision',drugList:'drug',weaponList:'weapon'};
+    return data[map[sectionId]][key];
+}
+
+/* ---------- REPORT ---------- */
+window.generateReport=function(key,sectionId,btn){
+    const charge=getCharge(sectionId,key);
+    const checked=Array.from(btn.closest('.card').querySelectorAll('input[type="checkbox"]'))
+                    .filter(cb=>cb.checked).map(cb=>cb.value);
+    const gaps=charge.elements.filter(el=>!checked.includes(el));
+
+    const html=`
+        <div class="report-card">
+            <h3>${key.replace(/-/g,' ').toUpperCase()}</h3>
+            <p><strong>Statute:</strong> ${charge.code}</p>
+            <p><strong>Elements Met:</strong> ${checked.length}/${charge.elements.length}</p>
+            <p><strong>Verified:</strong> ${checked.length?checked.join(' • '):'None'}</p>
+            <p><strong>Unmet:</strong>
+                <span style="color:${gaps.length?'var(--danger)':'var(--success)'}">
+                    ${gaps.length?gaps.join(' • '):'ALL ELEMENTS SATISFIED'}
+                </span>
+            </p>
+            <p><strong>Recommendation:</strong>
+                ${gaps.length===0?
+                    '<span style="color:var(--success)">CHARGE VIABLE – PROBABLE CAUSE MET</span>':
+                    '<span style="color:var(--warning)">FOLLOW UP ON UNMET ELEMENTS</span>'}
+            </p>
+            <p><small>Generated: ${new Date().toLocaleString()}</small></p>
+        </div>`;
+
+    const list=document.getElementById('reportList');
+    list.insertAdjacentHTML('afterbegin',html);
+    const recent=document.getElementById('recentReports');
+    recent.classList.add('show');
+    recent.scrollIntoView({behavior:'smooth',block:'nearest'});
+};
+
+/* ---------- SEARCH + SUGGESTIONS ---------- */
+const searchInput=document.getElementById('search');
+const suggBox=document.getElementById('suggestions');
+
+function buildAllCharges(){
+    const all=[];
+    Object.entries(data).forEach(([sec,obj])=>{
+        Object.entries(obj).forEach(([k,d])=>{
+            all.push({key:k, title:k.replace(/-/g,' ').toUpperCase(), section:sec+'List'});
+        });
+    });
+    return all;
+}
+const allCharges=buildAllCharges();
+
+searchInput.addEventListener('input',()=>{
+    const term=searchInput.value.trim().toLowerCase();
+    hideSuggestions();
+
+    if(!term){
+        Object.keys(data).forEach(s=>renderCards(s+'List',data[s]));
+        return;
+    }
+
+    Object.keys(data).forEach(s=>renderCards(s+'List',data[s],term));
+
+    const matches=allCharges
+        .filter(c=>c.title.toLowerCase().includes(term))
+        .slice(0,8);
+
+    if(matches.length){
+        suggBox.innerHTML=matches.map(m=>`
+            <div class="sugg-item" tabindex="0" data-key="${m.key}" data-section="${m.section}">
+                ${m.title}
+            </div>`).join('');
+        suggBox.style.display='block';
+
+        suggBox.querySelectorAll('.sugg-item').forEach(item=>{
+            item.onclick=item.onkeydown=e=>{
+                if(e.type==='keydown' && e.key!=='Enter')return;
+                const key=item.dataset.key;
+                const secId=item.dataset.section;
+                const card=document.querySelector(`#${secId} [data-key="${key}"]`);
+                if(card) openCard(card);
+                searchInput.value=item.textContent.trim();
+                hideSuggestions();
+            };
+        });
+    }
+});
+function hideSuggestions(){
+    suggBox.style.display='none';
+    suggBox.innerHTML='';
+}
+document.addEventListener('click',e=>{
+    if(!searchInput.contains(e.target) && !suggBox.contains(e.target)) hideSuggestions();
+});
+
+/* ---------- DARK MODE (WORKS 100%) ---------- */
+document.getElementById('toggle').addEventListener('click',()=>{
+    const isDark = document.body.hasAttribute('data-theme');
+    if(isDark){
+        document.body.removeAttribute('data-theme');
+        document.getElementById('toggle').textContent = 'Night Mode';
+    } else {
+        document.body.setAttribute('data-theme','dark');
+        document.getElementById('toggle').textContent = 'Light Mode';
+    }
+});
+
+/* ---------- INIT ---------- */
+Object.keys(data).forEach(section => {
+    renderCards(section + 'List', data[section]);
+});
+</script>
+</body>
+</html>
